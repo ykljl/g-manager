@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <meta name="theme-color" content="#f3f5f9">
+    <link rel="icon" type="image/png" href="/g-manager.png">
+    <link rel="stylesheet" href="./mobile.css">
+    <title>手机核验 · G Manager</title>
+    <script src="./mobile.js" defer></script>
+  </head>
+  <body>
+    <header class="topbar"><div><img src="/g-manager.png" width="31" height="31" alt=""><strong>G Manager</strong></div><span>手机核验</span></header>
+    <main>
+      <section class="intro">
+        <span id="platform" class="platform" hidden></span>
+        <h1 id="title">手机环境核验</h1>
+        <p id="account"></p>
+        <p id="proxy-plan" class="proxy-plan"></p>
+      </section>
+      <div id="notice" class="notice" role="status" aria-live="polite">正在检查专用链接…</div>
+      <form id="observations" hidden>
+        <section>
+          <div class="section-heading"><h2>网络出口</h2><a href="https://www.cloudflare.com/cdn-cgi/trace" target="_blank" rel="noopener noreferrer">查看诊断原文 <span aria-hidden="true">↗</span></a></div>
+          <p>在手机接通该环境的网络或代理，再检测这台手机的实际出口。</p>
+          <button type="button" id="detect-network">检测手机出口</button>
+          <div class="row"><label>出口 IP<input name="exit_ip" size="32" spellcheck="false" maxlength="45" placeholder="IPv4 或 IPv6"></label>
+          <label>国家/地区代码<input name="exit_country" maxlength="2" autocapitalize="characters" placeholder="例如 JP"></label></div>
+        </section>
+        <section id="google-search" hidden>
+          <div class="section-heading"><h2>Google 我的位置</h2><a href="https://www.google.com/search?q=我的位置" target="_blank" rel="noopener noreferrer">查看 Google 搜索 <span aria-hidden="true">↗</span></a></div>
+          <p>先在同一浏览器 <a href="https://accounts.google.com/AccountChooser?continue=https%3A%2F%2Fpolicies.google.com%2Fterms%3Fhl%3Dzh-CN" target="_blank" rel="noopener noreferrer">登录绑定的 Google 账号</a>，再填写页面显示的地点和定位依据。</p>
+          <label>估算地点<input name="search_location" maxlength="240" placeholder="复制页面显示的原文"></label>
+          <label>定位依据<input name="search_source_original" maxlength="240" placeholder="例如 Based on your past activity"></label>
+        </section>
+        <section id="google-terms" hidden>
+          <div class="section-heading"><h2>Google 服务条款地区</h2><a href="https://policies.google.com/terms?hl=zh-CN" target="_blank" rel="noopener noreferrer">查看官方条款 <span aria-hidden="true">↗</span></a></div>
+          <p>记录条款显示的国家/地区版本。只有页面确认是目标账号时才填写。</p>
+          <div class="row"><label>地区原文<input name="terms_country_original" maxlength="160" placeholder="例如 日本"></label>
+          <label>条款生效日期<input name="terms_effective_date" type="date"></label></div>
+        </section>
+        <div class="actions"><small id="expires"></small><button id="submit" type="submit">提交手机观察</button></div>
+      </form>
+    </main>
+  </body>
+</html>

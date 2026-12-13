@@ -1,0 +1,15 @@
+# FastAPI 校验请求，Uvicorn 运行 ASGI 及 WebSocket 应用。
+fastapi==0.166.0
+uvicorn[standard]==0.56.0
+python-multipart==0.0.22
+pydantic==2.14.4
+# SQLAlchemy 管理数据模型，Alembic 执行版本化数据库迁移。
+SQLAlchemy==2.1.10
+alembic==1.20.1
+psycopg[binary]==3.3.10
+# Pillow 校验图片并去除元数据。其余三项用于官方名单解析与地区标准化。
+Pillow==13.0.0
+beautifulsoup4==4.15.0
+Babel==2.19.0
+pycountry==26.2.16
+tzdata==2026.6

@@ -1,0 +1,39 @@
+:root {
+  color-scheme: light;
+  font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei UI", system-ui, sans-serif;
+  color: #1b2941;
+  background: #f3f5f9;
+  line-height: 1.5;
+  --muted: #53647e;
+  --line: #dce4ee;
+  --blue: #184bbb;
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body { margin: 0 }
+.topbar { padding: 14px clamp(16px, 4vw, 34px); background: #111f38; color: #fff; display: flex; justify-content: space-between; align-items: center }
+.topbar > div { display: flex; gap: 9px; align-items: center }
+.topbar > span { color: #c5d5ee; font-size: 14px }
+main { width: min(100% - 32px, 720px); margin: 0 auto; padding: 22px 0 clamp(22px, 5vw, 44px) }
+.intro { padding: 0 0 14px }
+.proxy-plan { font-size: 13px; margin-top: 4px }
+h1, h2, p { margin: 0 }
+h1 { font-size: clamp(26px, 7vw, 36px); line-height: 1.2; margin: 6px 0 }
+h2 { font-size: 17px }
+p, small { color: var(--muted) }
+.platform { display: inline-block; font-size: 12px; border-radius: 5px; color: #19429a; background: #e5edfd; padding: 2px 7px }
+section:not(.intro) { background: white; border: 1px solid var(--line); border-radius: 11px; padding: 15px; margin: 10px 0; display: grid; gap: 8px }
+section p { font-size: 13px }
+.section-heading { display: flex; gap: 6px; justify-content: space-between; align-items: start; flex-wrap: wrap }
+a { color: var(--blue); font-weight: 650; font-size: 13px; text-decoration-thickness: 1px; text-underline-offset: 2px }
+.row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 9px }
+label { display: grid; gap: 4px; font-weight: 600; font-size: 13px }
+input { font: inherit; font-size: 16px; font-weight: 400; width: 100%; min-width: 0; border: 1px solid var(--line); padding: 8px; color: #1b2941; background: #fff; border-radius: 6px; min-height: 41px }
+:focus-visible { outline: 2px solid #5483ee; outline-offset: 2px }
+.notice { background: #e7eefb; color: #20427d; border-radius: 8px; padding: 10px 13px; font-size: 14px }
+.notice.error { background: #fde9ec; color: #9b2739 }
+.notice.success { background: #e5f5ed; color: #176349 }
+.actions { display: flex; justify-content: space-between; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 15px }
+button { cursor: pointer; border: 0; background: #2357c7; color: white; font: inherit; font-weight: 700; padding: 9px 15px; border-radius: 7px; min-height: 43px }
+button:disabled { opacity: .6; cursor: default }
+@media (max-width: 360px) { .row { grid-template-columns: minmax(0, 1fr) } }

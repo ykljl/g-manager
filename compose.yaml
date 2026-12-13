@@ -1,0 +1,106 @@
+# PostgreSQL 和 API 在 Compose 私有网络；网页入口只能通过已启用的网关进入。
+name: g-manager
+services:
+  db:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_USER: gmanager
+      POSTGRES_DB: gmanager
+      POSTGRES_PASSWORD: ${GM_POSTGRES_PASSWORD:?supply GM_POSTGRES_PASSWORD in .env}
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gmanager -d gmanager"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
+    restart: unless-stopped
+
+  api:
+    build: .
+    shm_size: "1gb"
+    environment:
+      GM_DATABASE_URL: postgresql+psycopg://gmanager:${GM_POSTGRES_PASSWORD:?supply GM_POSTGRES_PASSWORD in .env}@db:5432/gmanager
+      GM_ADMIN_USERNAME: ${GM_ADMIN_USERNAME:?supply GM_ADMIN_USERNAME in .env}
+      GM_ADMIN_PASSWORD_HASH: "${GM_ADMIN_PASSWORD_HASH:?supply GM_ADMIN_PASSWORD_HASH in .env}"
+      GM_COLLECTOR_TOKEN: ${GM_COLLECTOR_TOKEN:?supply GM_COLLECTOR_TOKEN in .env}
+      GM_DEPLOY_MODE: server
+      GM_BROWSER_NO_SANDBOX: "1"
+      GM_EVIDENCE_DIR: /var/lib/g-manager/evidence
+      GM_RUNNER_DATA_DIR: /var/lib/g-manager/runner
+      GM_RUNNER_CONFIG: /var/lib/g-manager/runner/runner.json
+      GM_COLLECTOR_SETTINGS: /var/lib/g-manager/runner/collector.json
+      GM_CREDENTIAL_FILE: /var/lib/g-manager/runner/credentials.json
+      GM_PROFILE_ROOT: /var/lib/g-manager/profiles
+      GM_TELEGRAM_TOKEN: ${GM_TELEGRAM_TOKEN:-}
+      GM_TELEGRAM_CHAT_ID: ${GM_TELEGRAM_CHAT_ID:-}
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - evidence:/var/lib/g-manager/evidence
+      - runner:/var/lib/g-manager/runner
+      - profiles:/var/lib/g-manager/profiles
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/api/health', timeout=3).close()"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  # 服务端采集运行器：容器内自带 Chromium，环境检测、出口测试和养号都在服务器执行。
+  # 与 API 共享网络命名空间，采集端只经回环地址访问云端接口，不暴露新端口。
+  runner:
+    build: .
+    network_mode: "service:api"
+    shm_size: "1gb"
+    user: "10001:10001"
+    command:
+      - /bin/sh
+      - -ec
+      - python -m server.runner_bootstrap && exec python -m gm_collector.cli --runner --settings /var/lib/g-manager/runner/collector.json
+    environment:
+      GM_CLOUD_URL: http://127.0.0.1:8000
+      GM_COLLECTOR_TOKEN: ${GM_COLLECTOR_TOKEN:?supply GM_COLLECTOR_TOKEN in .env}
+      GM_DEPLOY_MODE: server
+      GM_RUNNER_MODE: "1"
+      GM_RUNNER_DATA_DIR: /var/lib/g-manager/runner
+      GM_RUNNER_CONFIG: /var/lib/g-manager/runner/runner.json
+      GM_COLLECTOR_SETTINGS: /var/lib/g-manager/runner/collector.json
+      GM_CREDENTIAL_FILE: /var/lib/g-manager/runner/credentials.json
+      GM_PROFILE_ROOT: /var/lib/g-manager/profiles
+      GM_WORKER_ID: ${GM_WORKER_ID:-server-runner}
+      GM_BROWSER_NO_SANDBOX: "1"
+    depends_on:
+      api:
+        condition: service_healthy
+    volumes:
+      - runner:/var/lib/g-manager/runner
+      - profiles:/var/lib/g-manager/profiles
+    restart: unless-stopped
+
+  caddy:
+    profiles: ["caddy"]
+    image: caddy:2-alpine
+    environment:
+      GM_SITE_DOMAIN: ${GM_SITE_DOMAIN:-localhost}
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    restart: unless-stopped
+
+volumes:
+  db_data:
+  evidence:
+  runner:
+  profiles:
+  caddy_data:
+  caddy_config:

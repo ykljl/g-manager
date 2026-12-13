@@ -1,0 +1,2 @@
+code,name,email,account_type,group_name,notes,browser_kind,browser_profile_id,proxy_id,weekly_enabled
+DEMO-01,请替换成自己的账号,operator@example.com,personal,测试分组,,chrome,demo-01,,false

@@ -1,0 +1,7 @@
+# 服务端运行器依赖：与 Windows 采集端共用 gm_collector，但不装 Windows 专用包。
+httpx[socks]==0.28.1
+playwright==1.65.3
+Pillow==13.0.0
+keyring==25.7.0
+Babel==2.19.0
+tzdata==2026.6

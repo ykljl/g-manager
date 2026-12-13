@@ -1,0 +1,12 @@
+# 生产域名必须使用实际 DNS。Caddy 在域名解析与入站端口就绪后自动获取证书。
+{$GM_SITE_DOMAIN} {
+	encode zstd gzip
+	header {
+		-Server
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		Content-Security-Policy "default-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; img-src 'self' blob:; connect-src 'self'"
+	}
+	reverse_proxy api:8000
+}

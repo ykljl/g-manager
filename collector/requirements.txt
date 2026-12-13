@@ -1,0 +1,8 @@
+# 依赖按 Windows Python 3.13.17 实测版本固定。浏览器使用本机 Chrome / Edge。
+httpx[socks]==0.28.1
+playwright==1.65.3
+Pillow==13.0.0
+keyring==25.7.0
+winotify==1.1.0
+Babel==2.19.0
+tzdata==2026.6

@@ -1,0 +1,192 @@
+/* 工作区布局优先显示运行信号，旧的账号、代理、通知和名单共用这套视觉样式。 */
+:root {
+  --primary: #5248d7;
+  --primary-strong: #4237bb;
+  --line: #e5e8f0;
+  --muted: #59657a;
+  --shadow: 0 2px 5px #26345b06;
+  color: #1a2236;
+  background: #f5f6fa;
+}
+.shell { grid-template-columns: 218px minmax(0, 1fr) }
+.sidebar { background: #18213a; padding: 24px 13px 15px; border-right: 1px solid #202d4b }
+.brand { margin-bottom: 31px }
+.brand-icon { background: #6157e7; border-radius: 12px; box-shadow: 0 4px 12px #10183355 }
+.nav-label { padding: 0 12px; margin-bottom: 7px; color: #9da9c0; font-size: 11px; font-weight: 650 }
+.nav { color: #c3cde0 }
+.nav.active { background: #302c64; border-color: #4c438d; color: #fff }
+.nav:hover { background: #302e51 }
+.nav-count { background: #6157e7 }
+.topbar { padding-inline: clamp(20px, 3vw, 44px); height: 60px }
+.content { padding: 30px clamp(20px, 3vw, 44px) 40px; max-width: 1700px }
+.page-intro { margin-bottom: 27px }
+.page-intro h1 { font-weight: 750; font-size: clamp(29px, 3vw, 38px) }
+.page-intro p { font-size: 14px; line-height: 1.5; margin-top: 8px }
+.page-add { min-height: 43px; border-radius: 9px; padding-inline: 16px; box-shadow: 0 2px 5px #2920711a }
+.primary, .secondary, .danger { border-radius: 8px }
+.login-shell { background: radial-gradient(ellipse at 50% -35%, #ddd8fc, #f5f6fa 75%) }
+.login-card { border-radius: 18px; padding: 33px }
+
+.environment-dashboard { display: grid; gap: 19px }
+.env-overview { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px }
+.env-metric { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 17px 16px; min-height: 104px; text-align: left; background: #fff; border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow) }
+.env-metric:hover { border-color: #b5adef }
+.env-metric[aria-pressed=true] { border-color: #b7aff3; background: #fdfcff }
+.env-metric-copy { display: grid; gap: 6px }
+.env-metric-copy span { color: var(--muted); font-size: 13px; font-weight: 650 }
+.env-metric-copy strong { font-size: 31px; line-height: 1; font-weight: 720; font-variant-numeric: tabular-nums }
+.env-metric .stat-icon { width: 39px; height: 39px; flex: 0 0 39px }
+.env-metric .blue { color: #5141bd; background: #eeebff }
+.env-panel { border-radius: 14px }
+.env-list-header { display: flex; align-items: center; justify-content: space-between; gap: 13px; padding: 16px; flex-wrap: wrap }
+.env-list-header > div:first-child { display: flex; align-items: baseline; gap: 9px }
+.env-list-header h2 { font-size: 17px; white-space: nowrap }
+.env-list-header > div:first-child > span { color: var(--muted); font-size: 12px; white-space: nowrap }
+.env-filterbar { display: flex; flex-wrap: wrap; align-items: center; gap: 7px }
+.env-filterbar input { width: 187px }
+.environment-table { table-layout: fixed; word-break: break-word }
+.environment-table th, .environment-table td { min-width: 0; padding: 13px 12px; vertical-align: top }
+.environment-table tr > :first-child { width: 13%; padding-left: 16px }
+.environment-table tr > :last-child { width: 9%; padding-right: 16px }
+.environment-table tr > :nth-child(2) { width: 12% }
+.environment-table tr > :nth-child(3) { width: 10% }
+.environment-table tr > :nth-child(4) { width: 10% }
+.environment-table tr > :nth-child(5) { width: 10% }
+.environment-table tr > :nth-child(6) { width: 9% }
+.environment-table tr > :nth-child(7) { width: 10% }
+.environment-table tr > :nth-child(8) { width: 9% }
+.environment-table tr > :nth-child(9) { width: 8% }
+.environment-table thead th { color: #4b5670; background: #f8f8fc; white-space: normal; font-size: 12px }
+.environment-table tbody th { background: transparent; font-weight: normal; white-space: normal }
+.environment-table tbody > tr:hover { background: #fbfaff }
+.env-name { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; color: #222a42; text-align: left; line-height: 1.3 }
+.env-identity { display: flex; align-items: flex-start; gap: 7px; margin-bottom: 3px }
+.env-identity > span:last-child { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; flex: 1; gap: 4px; word-break: break-word }
+.env-identity small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.env-name strong { font-size: 14px }
+.env-name .env-locale { display: grid; grid-template-columns: 2em minmax(0, 1fr); column-gap: 7px; color: #5d6578; white-space: nowrap }
+.env-name .env-locale > :last-child, .env-name .env-measured { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.env-name .env-locale > :last-child { color: #303b54 }
+.env-name .env-open { justify-self: start }
+@media (min-width: 751px) and (max-width: 1100px) { .env-overview { grid-template-columns: repeat(3, minmax(0, 1fr)) } }
+.platform-icon { display: inline-grid; place-items: center; width: 35px; height: 35px; flex: 0 0 35px; color: #5142bf; background: #eeebff; border-radius: 9px }
+.platform-edge { color: #135dbd; background: #e8f0ff }
+.platform-android { color: #0b6848; background: #e4f6ed }
+.platform-ios { color: #495877; background: #ebeff5 }
+.platform-adspower { color: #82490a; background: #fff1e0 }
+.env-signal { display: grid; gap: 6px; justify-items: start; min-width: 0; overflow-wrap: anywhere }
+.env-signal .badge, .env-signal .source { white-space: nowrap }
+.env-signal small, .env-name small, .env-last-check { font-size: 11px; line-height: 1.45 }
+.env-signal .source, .env-open { font-size: 11px }
+.env-unknown { color: #6b7385; font-size: 13px }
+.env-warning { color: #98521b }
+.env-proxy { color: #5346a4; font-weight: 650 }
+.env-consistency .env-open { text-align: left; white-space: normal; line-height: 1.45 }
+.env-run-reason { display: block; line-height: 1.45; margin-top: 3px; overflow-wrap: anywhere }
+.env-row-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px }
+.env-row-edit { min-height: 31px; padding: 5px 8px; gap: 5px; font-size: 12px; white-space: nowrap }
+.env-launch-actions { justify-content: flex-end }
+.environment-table thead th:last-child { text-align: right }
+.env-account { max-width: 100%; text-align: left; overflow-wrap: anywhere }
+.account-tags { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; max-width: 100% }
+.account-tag { display: inline-flex; align-items: center; gap: 4px; border: 1px solid #e7e2f8; border-radius: 6px; background: #f7f4ff; color: #493886; padding: 2px 6px; font-size: 11px; line-height: 1.45; max-width: 100%; overflow-wrap: anywhere }
+.account-tag svg { flex: 0 0 auto }
+.account-tag-editor { display: grid; gap: 6px }
+.account-tag-actions { display: flex; align-items: center; gap: 8px }
+.account-tag-actions input { flex: 1; min-width: 0 }
+.search-choice { display: grid; gap: 5px; min-width: 0; align-content: start }
+.search-choice label { width: fit-content }
+.search-choice-control { position: relative; min-width: 0 }
+.search-choice-control input { width: 100%; padding-right: 35px }
+.search-choice-control > svg { position: absolute; right: 11px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none }
+.search-choice-control ul { position: absolute; z-index: 4; top: calc(100% + 3px); left: 0; right: 0; max-height: 200px; overflow: auto; margin: 0; padding: 4px; list-style: none; border: 1px solid #dce0f0; border-radius: 8px; background: #fff; box-shadow: 0 8px 20px #1c284b22 }
+.search-choice-control li { display: flex; align-items: baseline; flex-wrap: wrap; justify-content: space-between; gap: 4px 9px; padding: 8px; border-radius: 5px; font-size: 13px; cursor: pointer; overflow-wrap: anywhere }
+.search-choice-control li small { color: var(--muted); font-size: 11px }
+.search-choice-control li:hover, .search-choice-control li[aria-selected=true] { background: #eeeaff; color: #40329c }
+.search-choice-control li[role=presentation] { color: var(--muted); cursor: default }
+.search-choice-tags { display: flex; align-items: center; flex-wrap: wrap; gap: 5px }
+.search-choice-tags button { display: inline-flex; align-items: center; gap: 5px; padding: 3px 7px; border: 1px solid #d9d0ff; border-radius: 6px; background: #f2efff; color: #40329c; font-size: 12px }
+.search-choice-tags button span { color: #5e5380 }
+.proxy-source-panel { background: #f8f8fd; border: 1px solid var(--line); border-radius: 8px; padding: 12px }
+.proxy-probe { display: flex; gap: 9px 14px; align-items: center; flex-wrap: wrap; padding: 2px 0 6px }
+.proxy-probe-result { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: 5px 10px; font-size: 13px; overflow-wrap: anywhere }
+.proxy-probe-result small { color: var(--muted) }
+.proxy-probe .error-message { flex-basis: 100% }
+.env-open { margin-top: 2px }
+.weekly-control { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; margin-top: 8px; color: var(--muted); font-size: 11px; cursor: pointer }
+.weekly-control input { margin: 0; width: 14px; height: 14px; accent-color: var(--primary); cursor: pointer }
+.weekly-control:has(:checked) { color: #096553; font-weight: 600 }
+.environment-dashboard .footnote { margin-top: 0; align-items: flex-start; line-height: 1.6 }
+.env-empty { min-height: 305px; border-top: 1px solid var(--line); display: grid; justify-items: center; align-content: center; gap: 8px; padding: 27px 18px; text-align: center }
+.env-empty-icon { display: grid; place-items: center; width: 54px; height: 54px; border-radius: 15px; color: #5345ca; background: #eeebff; margin-bottom: 1px }
+.env-empty h3 { font-size: 18px }
+.env-empty p { color: var(--muted); font-size: 13px }
+.env-starters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; width: min(100%, 690px); margin-top: 11px }
+.env-starters button { padding: 10px; min-height: 58px; background: #fff; border: 1px solid var(--line); border-radius: 9px; display: flex; align-items: center; gap: 8px; color: var(--primary-strong); text-align: left }
+.env-starters button:hover { background: #f7f5ff; border-color: #b7aff3 }
+.env-starters svg { flex-shrink: 0 }
+.env-starters button span { display: grid; gap: 2px; flex: 1 1 auto; color: #27314b }
+.env-starters small { font-size: 11px }
+
+
+.env-links, .env-bound-proxy, .env-edit-actions, .env-edit-footer { display: flex; align-items: center; flex-wrap: wrap; gap: 9px }
+.env-bound-proxy { justify-content: space-between; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 13px; overflow-wrap: anywhere }
+.env-edit-actions { border-top: 1px solid var(--line); padding-top: 12px }
+.env-edit-footer .form-actions { margin-left: auto }
+.proxy-edit-note { margin-bottom: 12px; font-size: 13px }
+.env-instructions { border: 1px solid #e7e3f9; border-radius: 9px; background: #fbfaff; padding: 13px; display: grid; gap: 9px; justify-items: start }
+.env-instructions p { color: var(--muted) }
+.env-ticket { display: grid; gap: 6px; justify-items: start; width: 100% }
+.env-ticket-controls { display: flex; gap: 7px; flex-wrap: wrap; width: 100%; align-items: center }
+.env-ticket-controls input { border: 1px solid var(--line); border-radius: 6px; min-height: 36px; min-width: 130px; padding-inline: 8px; flex: 1 1 auto; max-width: 100% }
+.env-info { background: #f4f1ff; color: #493886; padding: 9px 10px; border-radius: 8px; display: flex; align-items: flex-start; gap: 7px; font-size: 13px }
+.env-info svg { flex: 0 0 auto; margin-top: 1px }
+.env-existing { display: flex; gap: 9px; align-items: end; flex-wrap: wrap; padding-bottom: 10px; border-bottom: 1px solid var(--line) }
+.env-existing label { flex: 1 1 auto }
+.env-observations { display: grid; gap: 7px }
+.env-observations details summary { cursor: pointer }
+.env-observations details dl { margin-top: 7px }
+.env-observations .empty { min-height: 75px }
+
+@media (min-width: 1061px) and (max-width: 1390px) {
+  .environment-table th, .environment-table td { padding-inline: 6px }
+  .environment-table tr > :last-child { padding-right: 9px }
+  .env-row-edit { padding-inline: 5px; gap: 3px }
+}
+@media (max-width: 1060px) {
+  .shell { grid-template-columns: 174px minmax(0, 1fr) }
+  .content, .topbar { padding-inline: 18px }
+  .environment-table { table-layout: auto }
+  .environment-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+  .environment-table, .environment-table tbody { display: block; width: 100% }
+  .environment-table tbody { display: grid; padding: 11px; gap: 9px; background: #f8f8fc; border-top: 1px solid var(--line) }
+  .environment-table tbody tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: #fff; padding: 2px 8px; border: 1px solid var(--line); border-radius: 9px }
+  .environment-table tbody tr > :nth-child(n) { display: block; width: auto; padding: 7px 7px; border: 0 }
+  .environment-table tbody tr > :first-child, .environment-table tbody tr > :last-child { padding-inline: 7px; width: auto }
+  .environment-table tbody tr > *::before { content: attr(data-label); display: block; color: var(--muted); font-size: 11px; margin-bottom: 4px }
+}
+@media (max-width: 750px) {
+  .env-overview { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px }
+  .env-metric { min-height: 83px; padding: 11px }
+  .env-metric-copy strong { font-size: 27px }
+  .env-starters { grid-template-columns: 1fr; width: min(100%, 370px) }
+  .env-empty { align-content: start; min-height: 0; padding: 19px 12px }
+}
+@media (max-width: 620px) {
+  .shell { grid-template-columns: minmax(0, 1fr) }
+  .sidebar { padding: 8px 10px }
+  .brand { margin-bottom: 0 }
+  .nav-label { display: none }
+  .content { padding: 18px 11px 30px }
+  .topbar { height: 43px; padding-inline: 11px }
+  .page-intro { margin-bottom: 16px; gap: 7px }
+  .page-intro p { font-size: 12px }
+  .page-add { min-height: 37px; padding-inline: 8px }
+  .env-list-header { padding: 10px; gap: 8px }
+  .env-filterbar { width: 100% }
+  .env-filterbar .search { flex: 1 0 100% }
+  .env-filterbar input { width: 100%; max-width: 100% }
+  .env-filterbar select { flex: 1 1 auto }
+  .environment-table tbody tr { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  .env-ticket-controls input { flex-basis: 100% }
+}

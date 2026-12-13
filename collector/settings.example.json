@@ -1,0 +1,11 @@
+{
+  "cloud_url": "http://127.0.0.1:8010",
+  "worker_id": "windows-workstation",
+  "poll_seconds": 15,
+  "windows_notifications": true,
+  "browser_profiles": {},
+  "adspower_url": "http://127.0.0.1:50325",
+  "adspower_profiles": [],
+  "proxy_profiles": {},
+  "browser_proxy_bindings": {}
+}

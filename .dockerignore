@@ -1,0 +1,15 @@
+# Copy the collector source into the image for the server-side runner.
+.git
+.local
+output
+.env
+.env.*
+**/*.key
+**/*.pem
+**/*.pfx
+**/__pycache__
+**/.pytest_cache
+**/.venv
+**/node_modules
+**/dist
+docs

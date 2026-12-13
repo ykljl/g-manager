@@ -1,0 +1,27 @@
+# 本机台账、证据、令牌、缓存与浏览器会话。
+.local/
+/output/
+.env
+.env.*
+!.env.example
+*.sqlite
+*.sqlite3
+*.sqlite3-*
+*.log
+*.pem
+*.key
+*.pfx
+
+# Python 与前端生成文件。
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+node_modules/
+dist/
+.coverage
+.playwright-cli/
+/G Manager.lnk
+*.lnk
+AGENTS.md
+server-origin.txt

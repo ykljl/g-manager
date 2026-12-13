@@ -1,0 +1,5 @@
+# 制作 Windows 安装包的依赖；日常使用已打包 EXE 不需要安装本文件。
+-r requirements.txt
+pyinstaller==6.22.3
+pywebview==6.2.1
+PyYAML==6.0.3
