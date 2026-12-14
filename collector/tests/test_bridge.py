@@ -133,6 +133,69 @@ class TunnelTests(unittest.TestCase):
             with self.subTest(authority=authority):
                 self.assertIsNone(tunnel_target(b"CONNECT " + authority + b" HTTP/1.1\r\n\r\n"))
 
+    def test_manual_bridge_allows_general_https_and_blocks_private_hosts(self):
+        """手动打开环境时允许访问任意公网网站与明文 HTTP，仍屏蔽回环和内网地址。"""
+        with fake_upstream("http") as (proxy, seen):
+            with browser_bridge(proxy, None) as restricted:
+                self.assertIn(b"403", tunnel(restricted, b"CONNECT workbuddy.ai:443 HTTP/1.1\r\n\r\n"))
+                self.assertTrue(seen.empty())
+            with browser_bridge(proxy, ("hello", "secret"), allow_all_hosts=True) as bridge:
+                for blocked in (b"127.0.0.1:443", b"localhost:443", b"192.168.1.1:443", b"service.local:443"):
+                    self.assertIn(b"403", tunnel(bridge, b"CONNECT " + blocked + b" HTTP/1.1\r\n\r\n"))
+                self.assertTrue(seen.empty())
+                response = tunnel(bridge, b"CONNECT workbuddy.ai:443 HTTP/1.1\r\n\r\n", transfer=True)
+                self.assertIn(b"200", response)
+                sent = seen.get(timeout=2)
+                self.assertIn(b"CONNECT workbuddy.ai:443 HTTP/1.1", sent)
+                self.assertIn(b"Proxy-Authorization: Basic aGVsbG86c2VjcmV0", sent)
+                self.assertEqual(bridge.count("workbuddy.ai"), 1)
+
+        with fake_upstream("socks5") as (proxy, seen):
+            with browser_bridge(proxy, ("hello", "secret"), allow_all_hosts=True) as bridge:
+                response = tunnel(bridge, b"CONNECT example.com:8443 HTTP/1.1\r\n\r\n", transfer=True)
+                self.assertIn(b"200", response)
+                self.assertEqual(seen.get(timeout=2), b"\x05\x01\x02")
+                self.assertEqual(seen.get(timeout=2), (b"hello", b"secret"))
+                self.assertEqual(seen.get(timeout=2), b"example.com\x20\xfb")
+
+        # 验证明文 HTTP 经 SOCKS5 重写为源站路径并带上 Connection: close。
+        http_seen = Queue()
+
+        class HttpEchoHandler(StreamRequestHandler):
+            def handle(self):
+                self.rfile.read(3)
+                self.wfile.write(b"\x05\x00")
+                size = self.rfile.read(5)[4]
+                http_seen.put(self.rfile.read(size + 2))
+                self.wfile.write(b"\x05\x00\x00\x01\x00\x00\x00\x00\x00\x00")
+                req = bytearray()
+                while not req.endswith(b"\r\n\r\n"):
+                    req.extend(self.rfile.readline())
+                http_seen.put(bytes(req))
+                self.wfile.write(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok")
+
+        with ThreadingTCPServer(("127.0.0.1", 0), HttpEchoHandler) as server:
+            thread = Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            try:
+                proxy = ProxySettings("127.0.0.1", server.server_address[1], "socks5", True)
+                with browser_bridge(proxy, None, allow_all_hosts=True) as bridge:
+                    with socket.create_connection(("127.0.0.1", bridge.port), timeout=3) as client:
+                        client.sendall(
+                            b"GET http://workbuddy.ai/invite?code=PJ89GN6M HTTP/1.1\r\n"
+                            b"Host: workbuddy.ai\r\nProxy-Connection: keep-alive\r\n\r\n"
+                        )
+                        reply = client.recv(1024)
+                self.assertIn(b"200 OK", reply)
+                self.assertEqual(http_seen.get(timeout=2), b"workbuddy.ai\x00\x50")
+                origin_req = http_seen.get(timeout=2)
+                self.assertTrue(origin_req.startswith(b"GET /invite?code=PJ89GN6M HTTP/1.1\r\n"))
+                self.assertIn(b"Connection: close\r\n", origin_req)
+                self.assertNotIn(b"Proxy-Connection", origin_req)
+            finally:
+                server.shutdown()
+                thread.join(timeout=2)
+
 
 class BindingTests(unittest.TestCase):
     """本机批准必须与云端绑定一致，浏览器必须提供经过专用通道的真实出口。"""

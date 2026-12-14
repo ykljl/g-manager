@@ -227,7 +227,7 @@ def _entry_state(entry: dict | None, account_type: str) -> tuple[str, str]:
             return "unsupported", "官方在此地区仅支持符合条件的 Workspace，个人账号不支持。"
         if account_type == "workspace":
             return "conditional", "官方在此地区仅支持符合条件的 Workspace，需确认组织权限和许可。"
-        return "conditional", "官方在此地区仅支持符合条件的 Workspace，请先确认账号类型。"
+        return "conditional", "官方在此地区仅支持符合条件的 Workspace。"
     if entry.get("condition") not in {None, ""}:
         return "unknown", "该地区带有无法核验的官方限定条件。"
     return "supported", "条款地区已列入官方支持名单。"
@@ -294,7 +294,7 @@ def evaluate_support(product_id: str, country_code: str | None, account_type: st
             if account_type == "workspace":
                 status, reason = "unsupported", "地区已列入，官方订阅要求使用个人 Google 账号。"
             elif account_type != "personal":
-                status, reason = "conditional", "地区已列入，官方订阅要求使用个人 Google 账号，请确认账号类型。"
+                status, reason = "conditional", "地区已列入，官方订阅需使用个人 Google 账号。"
 
     return {
         "product_id": product_id,

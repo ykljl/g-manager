@@ -6,6 +6,7 @@ from datetime import date, datetime, timezone  # 标准库。统一保存精确�
 from hashlib import sha256  # 标准库。与后台提交的摘要比较，避免在任务元数据中暴露邮箱。
 from hmac import compare_digest  # 标准库。以恒定时间对比摘要。
 import re  # 标准库。处理有明确边界的邮箱、界面标签和日期格式。
+import unicodedata  # 标准库。规范化不同宽度与空白的地名表示。
 
 # 要求返回该账号按钮里唯一、完整的邮箱。业务账户可使用私有邮件域名。
 EMAIL = re.compile(r"[\w.!#$%&'*+/=?^_{|}~-]+@(?:[\w-]+\.)+[\w-]+", re.UNICODE)
@@ -26,7 +27,7 @@ AREA_SELECTOR = re.compile(
     re.IGNORECASE,
 )
 DETAIL_CONTROL = re.compile(
-    r"^(?:About (?:your|this) location|How (?:your location is used|we use your location)|"
+    r"^(?:About (?:your|this) location|How (?:(?:your )?location is used|we use your location)|"
     r"关于您的位置|关于此位置|了解您的位置|如何使用您的位置信息|您的位置信息的使用方式|"
     r"この場所について|現在地情報の使用方法)$", re.IGNORECASE,
 )
@@ -42,9 +43,13 @@ LOCATION_SOURCE = re.compile(
 # 键表示 Google 实际显示的原文。国际化变体仍按来源类型分别解释。
 SOURCES = {
     "based on your past activity": "根据过去的 Google 活动",
+    "from your past activity": "根据过去的 Google 活动",
     "from your internet address": "根据互联网 IP 地址",
     "from your ip address": "根据互联网 IP 地址",
     "based on your ip address": "根据互联网 IP 地址",
+    "based on your internet address": "根据互联网 IP 地址",
+    "from your general area": "根据大致区域",
+    "based on your general area": "根据大致区域",
     "根据您的 ip 地址": "根据互联网 IP 地址",
     "ip アドレスに基づく情報": "根据互联网 IP 地址",
     "ipアドレスに基づく情報": "根据互联网 IP 地址",
@@ -62,8 +67,11 @@ SOURCES = {
     "自宅に基づく情報": "根据已保存的家庭地址",
     "職場に基づく情報": "根据已保存的工作地址",
     "from your device": "根据设备位置",
+    "based on your device": "根据设备位置",
     "based on your places (home)": "根据已保存的家庭地址",
     "based on your places (work)": "根据已保存的工作地址",
+    "from your places (home)": "根据已保存的家庭地址",
+    "from your places (work)": "根据已保存的工作地址",
     "根据您过去的活动": "根据过去的 Google 活动",
     "根据您的过去活动": "根据过去的 Google 活动",
     "根据您的互联网地址": "根据互联网 IP 地址",
@@ -168,3 +176,67 @@ def location_value(line: str) -> str | None:
     ):
         return None
     return value
+
+
+_US_STATE_ABBR_TO_NAME = {
+    "al": "alabama", "ak": "alaska", "az": "arizona", "ar": "arkansas", "ca": "california",
+    "co": "colorado", "ct": "connecticut", "de": "delaware", "fl": "florida", "ga": "georgia",
+    "hi": "hawaii", "id": "idaho", "il": "illinois", "in": "indiana", "ia": "iowa",
+    "ks": "kansas", "ky": "kentucky", "la": "louisiana", "me": "maine", "md": "maryland",
+    "ma": "massachusetts", "mi": "michigan", "mn": "minnesota", "ms": "mississippi", "mo": "missouri",
+    "mt": "montana", "ne": "nebraska", "nv": "nevada", "nh": "new hampshire", "nj": "new jersey",
+    "nm": "new mexico", "ny": "new york", "nc": "north carolina", "nd": "north dakota", "oh": "ohio",
+    "ok": "oklahoma", "or": "oregon", "pa": "pennsylvania", "ri": "rhode island", "sc": "south carolina",
+    "sd": "south dakota", "tn": "tennessee", "tx": "texas", "ut": "utah", "vt": "vermont",
+    "va": "virginia", "wa": "washington", "wv": "west virginia", "wi": "wisconsin", "wy": "wyoming",
+    "dc": "district of columbia",
+}
+_US_STATE_NAMES = frozenset(_US_STATE_ABBR_TO_NAME.values())
+_US_COUNTRY_LABELS = frozenset({"us", "usa", "u.s.", "u.s.a.", "united states", "united states of america"})
+_ZIP_OR_DIGITS = re.compile(r"^(?:\d{5}(?:-\d{4})?|\d+)$")
+_US_ZIP5 = re.compile(r"\b(\d{5})(?:-\d{4})?\b")
+
+
+def _place_segments(text: str) -> list[str]:
+    """将地点拆分为去掉邮编/美国后缀并将末尾两位州缩写展开为全称的段列表。"""
+    normalized = unicodedata.normalize("NFKC", text).casefold()
+    segments: list[str] = []
+    for raw_part in re.split(r"[,、]", normalized):
+        tokens = [tok for tok in raw_part.split() if not _ZIP_OR_DIGITS.fullmatch(tok)]
+        if tokens:
+            segments.append(" ".join(tokens))
+    while len(segments) > 1 and segments[-1] in _US_COUNTRY_LABELS:
+        segments.pop()
+    if segments and segments[-1] in _US_STATE_ABBR_TO_NAME:
+        segments[-1] = _US_STATE_ABBR_TO_NAME[segments[-1]]
+    return segments
+
+
+def _place_signature(text: str) -> list[str]:
+    """将地点原文规范为可跨卡片与页脚格式比对的词元列表。"""
+    return [tok for seg in _place_segments(text) for tok in seg.split()]
+
+
+def same_location_place(left: str | None, right: str | None) -> bool:
+    """比较搜索栏与页脚/弹窗地点是否指代同一位置（兼容邮编位置与州名缩写差异）。"""
+    if not left or not right:
+        return False
+    if re.sub(r"\s+", "", left).casefold() == re.sub(r"\s+", "", right).casefold():
+        return True
+    segs_left = _place_segments(left)
+    segs_right = _place_segments(right)
+    sig_left = [tok for seg in segs_left for tok in seg.split()]
+    sig_right = [tok for seg in segs_right for tok in seg.split()]
+    if bool(sig_left) and sig_left == sig_right:
+        return True
+    zips_left = set(_US_ZIP5.findall(unicodedata.normalize("NFKC", left)))
+    zips_right = set(_US_ZIP5.findall(unicodedata.normalize("NFKC", right)))
+    if zips_left and zips_left == zips_right:
+        state_left = segs_left[-1] if segs_left and segs_left[-1] in _US_STATE_NAMES else None
+        state_right = segs_right[-1] if segs_right and segs_right[-1] in _US_STATE_NAMES else None
+        if (
+            (state_left is None or state_right is None or state_left == state_right)
+            and (not segs_left or not segs_right or segs_left[-1] == segs_right[-1])
+        ):
+            return True
+    return False

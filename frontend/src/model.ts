@@ -112,6 +112,12 @@ export interface ProxyInput {
   protocol: string
   provider: string
   expires_on: string | null
+  connection_probe?: {
+    checked_at: string
+    exit_ip: string
+    exit_country: string
+    endpoint: { host: string; port: number; protocol: string }
+  }
 }
 export interface ProxyRecord extends ProxyInput {
   id: number

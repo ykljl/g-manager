@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import type { FormEvent } from 'react'
 import { ArrowUpRight, Cable, Check, Copy, Link2, Pencil, Smartphone, Trash2, UserRound } from 'lucide-react'
 import { Badge, Confirm, Empty, Modal, Source } from './components'
@@ -228,6 +228,36 @@ export function EnvironmentForm({ environment, initialKind, proxies, bridge, ser
 }
 function LaptopLabel() { return <Cable size={17} aria-hidden /> }
 
+const bindDraftKey = (environmentId: number) => `gm_bind_draft_${environmentId}`
+
+function loadBindDraft(environmentId: number): Partial<BoundAccountInput> | null {
+  try {
+    const raw = window.localStorage.getItem(bindDraftKey(environmentId))
+    if (!raw) return null
+    const parsed = JSON.parse(raw)
+    return parsed && typeof parsed === 'object' ? parsed : null
+  } catch {
+    return null
+  }
+}
+
+function saveBindDraft(environmentId: number, draft: BoundAccountInput): void {
+  try {
+    window.localStorage.setItem(bindDraftKey(environmentId), JSON.stringify({
+      email: draft.email ?? '',
+      tags: Array.isArray(draft.tags) ? draft.tags : [],
+      notes: draft.notes ?? '',
+      weekly_enabled: Boolean(draft.weekly_enabled),
+    }))
+  } catch {}
+}
+
+function clearBindDraft(environmentId: number): void {
+  try {
+    window.localStorage.removeItem(bindDraftKey(environmentId))
+  } catch {}
+}
+
 export function BoundAccountForm({ environment, currentAccount, save, close, opensGoogle }: {
   environment?: Environment
   currentAccount?: Account
@@ -235,10 +265,14 @@ export function BoundAccountForm({ environment, currentAccount, save, close, ope
   opensGoogle?: boolean
 } & CommonForm) {
   const account = currentAccount ?? environment?.account
+  const draft = !account && environment ? loadBindDraft(environment.id) : null
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [tags, setTags] = useState(account?.tags ?? [])
+  const [tags, setTags] = useState(account?.tags ?? (Array.isArray(draft?.tags) ? draft.tags : []))
   const [newTag, setNewTag] = useState('')
+  useEffect(() => {
+    if (account && environment) clearBindDraft(environment.id)
+  }, [account, environment])
   function validateTags() {
     const updated = normalizeTags([...tags, newTag])
     if (updated.length > 12 || updated.some(tag => Array.from(tag).length > 32)) {
@@ -263,7 +297,9 @@ export function BoundAccountForm({ environment, currentAccount, save, close, ope
       email: value('email') || undefined, notes: value('notes'),
       weekly_enabled: environment && !isMobile(environment.kind) ? data.has('weekly_enabled') : account?.weekly_enabled,
     }))
-    await commit(() => save({ ...data, tags: validateTags() }))
+    const payload: BoundAccountInput = { ...data, tags: validateTags() }
+    if (!account && environment) saveBindDraft(environment.id, payload)
+    await commit(() => save(payload))
   }
   return <div className="form">
     {environment && <p className="env-info"><UserRound size={17} aria-hidden />{environment.name} · {BROWSERS[environment.kind]}</p>}
@@ -273,6 +309,7 @@ export function BoundAccountForm({ environment, currentAccount, save, close, ope
       <div className="form-grid">
         {account?.email ? <label className="span-two">Google 邮箱<input readOnly value={account.email} /><small>如需更换账号，解除现有绑定后发起新的登录核验。</small></label>
           : <label className="span-two">{account ? '补全邮箱' : 'Google 邮箱'}<input name="email" type="email" required={!account}
+            defaultValue={!account ? (draft?.email ?? '') : undefined}
             placeholder={account?.email_masked ?? 'name@example.com'} autoComplete="off" maxLength={254} />
             {account && <small>选填。填写这条记录的原有邮箱，验证一致后显示完整地址。</small>}</label>}
         <div className="span-two account-tag-editor">
@@ -289,8 +326,8 @@ export function BoundAccountForm({ environment, currentAccount, save, close, ope
             <button className="secondary" type="button" disabled={!newTag.trim() || busy} onClick={addTags}>添加标签</button>
           </div>
         </div>
-        <label className="span-two">备注<textarea name="notes" maxLength={1000} rows={2} defaultValue={account?.notes} /></label>
-        {environment && !isMobile(environment.kind) && <label className="checkbox span-two"><input name="weekly_enabled" type="checkbox" defaultChecked={account?.weekly_enabled} />每周核验</label>}
+        <label className="span-two">备注<textarea name="notes" maxLength={1000} rows={2} defaultValue={account?.notes ?? draft?.notes ?? ''} /></label>
+        {environment && !isMobile(environment.kind) && <label className="checkbox span-two"><input name="weekly_enabled" type="checkbox" defaultChecked={account ? account.weekly_enabled : Boolean(draft?.weekly_enabled)} />每周核验</label>}
       </div>
       <SubmitControls busy={busy} close={close} action={account ? '保存账号' : opensGoogle ? '开始 Google 登录核验' : '继续登录核验'} />
     </form>

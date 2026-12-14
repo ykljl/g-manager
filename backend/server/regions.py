@@ -43,6 +43,9 @@ _MAINLAND_SUBDIVISIONS = (
     "上海", "山西", "四川", "天津", "西藏", "新疆", "云南", "雲南", "浙江", "重庆", "重慶",
 )
 _REGION_SUFFIX = re.compile(r"(?:市|省|自治区|自治區|壮族自治区|壯族自治區|回族自治区|回族自治區|维吾尔自治区|維吾爾自治區)$")
+_US_STATE_ZIP = re.compile(r"^([A-Z]{2})\s+\d{5}(?:-\d{4})?$")
+_US_STATE_FULL_ZIP = re.compile(r"^(.+?)\s+\d{5}(?:-\d{4})?$")
+_US_ZIP_ONLY = re.compile(r"^\d{5}(?:-\d{4})?$")
 # 日文地点常连写成“東京都新宿区”。要求完整都道府县名，避免把单个区名或相似字误归到日本。
 _JAPAN_PREFECTURE = re.compile(
     r"^(?:日本\s*)?(北海道|東京都|京都府|大阪府|(?:青森|岩手|宮城|秋田|山形|福島|茨城|栃木|群馬|埼玉|千葉|"
@@ -108,6 +111,24 @@ def _subdivision_index() -> dict[str, tuple[str, str]]:
 
 
 @lru_cache(maxsize=1)
+def _us_state_abbr_index() -> dict[str, str]:
+    """为美国 50 个州及哥伦比亚特区构建两位字母缩写到州全称的索引。"""
+    index: dict[str, str] = {}
+    for region in pycountry.subdivisions.get(country_code="US") or ():
+        if region.type in {"State", "District"} and "-" in region.code:
+            abbr = region.code.split("-", 1)[1].upper()
+            if len(abbr) == 2:
+                index[abbr] = region.name
+    return index
+
+
+@lru_cache(maxsize=1)
+def _iso_alpha2_codes() -> frozenset[str]:
+    """缓存 ISO 3166-1 两位国家代码，避免将 CA/DE/IN/GA 等重叠缩写误判为美国州。"""
+    return frozenset(country.alpha_2.upper() for country in pycountry.countries)
+
+
+@lru_cache(maxsize=1)
 def _turkey_province_index() -> dict[str, str]:
     """土耳其地址常以“区/省”（如 Kağıthane/İstanbul）呈现，单独建立省级精确索引。"""
     index: dict[str, str] = {}
@@ -149,10 +170,23 @@ def search_location_region(value: str | None) -> tuple[str | None, str | None]:
 
     if code:
         region = parts[-2] if len(parts) > 1 else None
+        if code == "US" and region and region in _us_state_abbr_index():
+            return code, _us_state_abbr_index()[region]
         explicit_subdivision = _subdivision_index().get(_normalize(_REGION_SUFFIX.sub("", region or "")))
         return code, region if explicit_subdivision and explicit_subdivision[0] == code else None
     if subdivision:
         return subdivision[0], tail
+    if state_zip := _US_STATE_ZIP.fullmatch(tail):
+        state_name = _us_state_abbr_index().get(state_zip.group(1))
+        if state_name:
+            return "US", state_name
+    if full_zip := _US_STATE_FULL_ZIP.fullmatch(tail):
+        matched = _subdivision_index().get(_normalize(full_zip.group(1)))
+        if matched and matched[0] == "US":
+            return "US", matched[1]
+    if len(parts) >= 2 and re.fullmatch(r"[A-Z]{2}", tail) and tail in _us_state_abbr_index():
+        if _US_ZIP_ONLY.fullmatch(parts[0]) or tail not in _iso_alpha2_codes():
+            return "US", _us_state_abbr_index()[tail]
     if prefecture := _JAPAN_PREFECTURE.match(tail):
         return "JP", prefecture.group(1)
 

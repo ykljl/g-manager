@@ -715,7 +715,7 @@ function App() {
     setSelected(values => allVisible ? values.filter(id => !visible.includes(id)) : [...new Set([...values, ...visible])])
   }
   function productCell(product?: Product) {
-    return <><ProductBadge product={product} />{product?.status === 'unsupported' && <div className="cell-reason">{product.reason}<Source url={product.source_url}>名单</Source></div>}</>
+    return <><ProductBadge product={product} />{product?.status === 'unsupported' && <div className="cell-reason">{product.reason}</div>}</>
   }
 
   return <div className="shell">
@@ -846,12 +846,12 @@ function App() {
                   <td><strong>{accountEnvironmentName(account) || (account.browser_kind ? '未命名环境' : '未绑定')}</strong>
                     {account.browser_kind && <small>{BROWSERS[account.browser_kind]}{account.browser_profile_id ? ' · ' + account.browser_profile_id : ''}</small>}</td>
                   <td><strong>{account.proxy?.name ?? '未绑定'}</strong>{(exit?.exit_country || exit?.exit_ip) && <small>{country(exit.exit_country)} · {exit.exit_ip ?? '—'}</small>}</td>
-                  <td>{search?.estimated_location || (search?.estimated_country ? country(search.estimated_country) : '—')}{search?.estimated_country === 'CN' && <div className="cell-reason"><Badge tone="red">中国大陆估算位置</Badge><Source url={search.evidence_url} onOpen={linkedEnvironment ? url => openEnvironment(linkedEnvironment, url) : undefined}>证据</Source></div>}</td>
+                  <td>{search?.estimated_location || (search?.estimated_country ? country(search.estimated_country) : '—')}{search?.estimated_country === 'CN' && <div className="cell-reason"><Badge tone="red">中国大陆估算位置</Badge></div>}</td>
                   <td>{basis || '—'}
                     {search?.source_label_original && basis !== search.source_label_original && <small>{search.source_label_original}</small>}</td>
-                  <td>{terms?.signed_in_verified ? terms.terms_country_chinese ?? terms.terms_country_original ?? '无法读取' : run?.completed_at ? <Badge tone="orange">未验证</Badge> : '—'}{terms?.signed_in_verified && terms.terms_country_code === 'CN' && <div className="cell-reason"><Badge tone="red">中国大陆</Badge><Source url={terms.terms_url} onOpen={linkedEnvironment ? url => openEnvironment(linkedEnvironment, url) : undefined}>证据</Source></div>}</td>
+                  <td>{terms?.signed_in_verified ? terms.terms_country_chinese ?? terms.terms_country_original ?? '无法读取' : run?.completed_at ? <Badge tone="orange">未验证</Badge> : '—'}{terms?.signed_in_verified && terms.terms_country_code === 'CN' && <div className="cell-reason"><Badge tone="red">中国大陆</Badge></div>}</td>
                   {PRODUCTS.map(product => <td key={product.id}>{productCell(products.find(item => item.product_id === product.id))}</td>)}
-                  <td>{time(account.last_checked_at)}</td><td>{queueing(account) ? <Badge tone="blue">{RUN_STATUS[account.status]?.[0] ?? '检测中'}</Badge> : <RunSummary run={run ? { ...run, indicators: account.indicators ?? run.indicators } : null} />}
+                  <td>{time(account.last_checked_at)}</td><td>{queueing(account) ? <Badge tone="blue">{RUN_STATUS[account.status]?.[0] ?? '检测中'}</Badge> : <RunSummary run={run ? { ...run, indicators: account.indicators ?? run.indicators } : null} showLinks={false} />}
                   {account.warmup?.enabled && <div className="cell-reason"><button type="button" className="badge-button" title="点击查看自动保活实时进度与历史记录" onClick={() => setDialog({ type: 'warmup-detail', account })}><Badge tone={account.warmup.state === 'running' ? 'blue' : 'green'}>{account.warmup.state === 'running' ? '正在养号' : account.warmup.state === 'queued' ? '养号排队中' : '自动保活中'}</Badge></button>
                     {account.warmup.next_at && <small>下次 {time(account.warmup.next_at)}</small>}
                     {account.warmup.sessions > 0 && <small>已养 {account.warmup.sessions} 次 · 点赞 {account.warmup.likes}</small>}</div>}

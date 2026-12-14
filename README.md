@@ -11,18 +11,18 @@
 
 ---
 
-## 下载与安装（最新版本 v0.5.13）
+## 下载与安装（最新版本 v0.5.14）
 
 > 安装包与便携压缩包均托管在 GitHub Releases：[点击前往 Releases 发布页](https://github.com/ykljl/g-manager/releases/latest)（安装新版前请先关闭桌面正在运行的旧版 G Manager 窗口）。
 
 | 适用系统与架构 | 版本形态 | 直接下载地址 |
 |---|---|---|
-| **Windows 10 / 11 (x64)** | **简体中文安装向导（推荐）**（可选本地版 / 服务器版，自动创建桌面快捷方式） | [G-Manager-0.5.13-win-x64-Setup.exe](https://github.com/ykljl/g-manager/releases/download/v0.5.13/G-Manager-0.5.13-win-x64-Setup.exe) |
-| **Windows 10 / 11 (x64)** | Windows 本地便携压缩包（纯桌面版，解压双击 `G Manager.exe` 即用） | [g-manager-v0.5.13-windows-local-x64.zip](https://github.com/ykljl/g-manager/releases/download/v0.5.13/g-manager-v0.5.13-windows-local-x64.zip) |
-| **Windows 10 / 11 (x64)** | 服务器客户端便携压缩包（连接云端服务器，无需本机常驻后台） | [g-manager-v0.5.13-server-x64.zip](https://github.com/ykljl/g-manager/releases/download/v0.5.13/g-manager-v0.5.13-server-x64.zip) |
-| **Windows 11 (ARM64)** | 通过系统原生 x64 兼容层运行 `win-x64` 安装包，或参考下方源码构建 | 同上 [G-Manager-0.5.13-win-x64-Setup.exe](https://github.com/ykljl/g-manager/releases/download/v0.5.13/G-Manager-0.5.13-win-x64-Setup.exe) |
-| **Linux (`x86_64` / `arm64`)** | 完整源码归档包（配合 `Dockerfile` 与 `docker compose` 一键构建部署） | [g-manager-v0.5.13-source.zip](https://github.com/ykljl/g-manager/releases/download/v0.5.13/g-manager-v0.5.13-source.zip) |
-| **全平台校验** | 安装包与归档包 SHA-256 哈希清单 | [SHA256SUMS.txt](https://github.com/ykljl/g-manager/releases/download/v0.5.13/SHA256SUMS.txt) |
+| **Windows 10 / 11 (x64)** | **简体中文安装向导（推荐）**（可选本地版 / 服务器版，自动创建桌面快捷方式） | [G-Manager-0.5.14-win-x64-Setup.exe](https://github.com/ykljl/g-manager/releases/download/v0.5.14/G-Manager-0.5.14-win-x64-Setup.exe) |
+| **Windows 10 / 11 (x64)** | Windows 本地便携压缩包（纯桌面版，解压双击 `G Manager.exe` 即用） | [g-manager-v0.5.14-windows-local-x64.zip](https://github.com/ykljl/g-manager/releases/download/v0.5.14/g-manager-v0.5.14-windows-local-x64.zip) |
+| **Windows 10 / 11 (x64)** | 服务器客户端便携压缩包（连接云端服务器，无需本机常驻后台） | [g-manager-v0.5.14-server-x64.zip](https://github.com/ykljl/g-manager/releases/download/v0.5.14/g-manager-v0.5.14-server-x64.zip) |
+| **Windows 11 (ARM64)** | 通过系统原生 x64 兼容层运行 `win-x64` 安装包，或参考下方源码构建 | 同上 [G-Manager-0.5.14-win-x64-Setup.exe](https://github.com/ykljl/g-manager/releases/download/v0.5.14/G-Manager-0.5.14-win-x64-Setup.exe) |
+| **Linux (`x86_64` / `arm64`)** | 完整源码归档包（配合 `Dockerfile` 与 `docker compose` 一键构建部署） | [g-manager-v0.5.14-source.zip](https://github.com/ykljl/g-manager/releases/download/v0.5.14/g-manager-v0.5.14-source.zip) |
+| **全平台校验** | 安装包与归档包 SHA-256 哈希清单 | [SHA256SUMS.txt](https://github.com/ykljl/g-manager/releases/download/v0.5.14/SHA256SUMS.txt) |
 
 ---
 

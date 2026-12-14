@@ -1,5 +1,6 @@
 """账号和代理台账的增删改查。通过事务保证账号与浏览器环境一一绑定。"""
 
+from datetime import timezone  # Python 标准库：统一代理试连时间序列化为 UTC。
 from fastapi import HTTPException  # FastAPI：以明确的 HTTP 状态报告冲突与缺失记录。
 from sqlalchemy import func, or_, select  # SQLAlchemy：以参数化表达式查询台账和暂存身份。
 from sqlalchemy.orm import Session  # SQLAlchemy：台账修改与审计共用一次事务。
@@ -336,8 +337,9 @@ def save_proxy(session: Session, data: ProxyInput, proxy: ProxyProfile | None = 
         names = names.where(ProxyProfile.id != proxy.id)
     if session.scalar(names.limit(1)):
         raise HTTPException(409, "代理名称已存在")
+    values = data.model_dump(exclude={"connection_probe"})
     if not proxy:
-        proxy = ProxyProfile(**data.model_dump())
+        proxy = ProxyProfile(**values)
         session.add(proxy)
         session.flush()
         action = "proxy_create"
@@ -357,9 +359,25 @@ def save_proxy(session: Session, data: ProxyInput, proxy: ProxyProfile | None = 
             for environment in environments:
                 environment.updated_at = changed_at
                 environment.browser_locale = None
-        for key, value in data.model_dump().items():
+        for key, value in values.items():
             setattr(proxy, key, value)
         action = "proxy_update"
+    if data.connection_probe:
+        endpoint = data.connection_probe.endpoint
+        if not endpoint or (endpoint.host, endpoint.port, endpoint.protocol) != (proxy.host, proxy.port, proxy.protocol):
+            raise HTTPException(409, "代理端点已变更，请重新测试连接")
+        checked_iso = data.connection_probe.checked_at.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
+        proxy.last_result = {
+            "checked_at": checked_iso,
+            "dns_ok": True,
+            "tcp_ok": True,
+            "http_ok": True,
+            "exit_ip": data.connection_probe.exit_ip,
+            "exit_country": data.connection_probe.exit_country,
+            "reason": None,
+            "expected_country": proxy.expected_country,
+            "source_url": "https://www.cloudflare.com/cdn-cgi/trace",
+        }
     audit(session, "admin", action, "proxy", proxy.id)
     return proxy
 

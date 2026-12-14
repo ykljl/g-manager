@@ -63,6 +63,18 @@ class RegionTests(unittest.TestCase):
         self.assertEqual(search_location_region("Georgia"), (None, None))
         self.assertEqual(search_location_region("An unexplained point"), (None, None))
 
+    def test_us_state_abbreviations_and_zip_formats(self):
+        """可识别带美国邮编或无歧义州缩写的美区位置，并拒绝歧义裸缩写。"""
+        self.assertEqual(search_location_region("Jordan Valley, OR 97910"), ("US", "Oregon"))
+        self.assertEqual(search_location_region("Los Angeles, CA 90001-1234"), ("US", "California"))
+        self.assertEqual(search_location_region("97910, Jordan Valley, OR"), ("US", "Oregon"))
+        self.assertEqual(search_location_region("90001, Los Angeles, CA"), ("US", "California"))
+        self.assertEqual(search_location_region("Jordan Valley, Oregon 97910"), ("US", "Oregon"))
+        self.assertEqual(search_location_region("Jordan Valley, OR"), ("US", "Oregon"))
+        self.assertEqual(search_location_region("Jordan Valley, OR, USA"), ("US", "Oregon"))
+        self.assertEqual(search_location_region("Toronto, CA"), (None, None))
+        self.assertEqual(search_location_region("OR"), (None, None))
+
     def test_territories_are_distinct_from_mainland_china(self):
         """港澳台标签带有 China 或「中国」时仍保留各自地区代码。"""
         examples = {

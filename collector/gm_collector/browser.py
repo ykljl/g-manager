@@ -296,7 +296,7 @@ def open_manual_profile(
         if proxy_id is not None:
             proxy = settings.proxy_profiles[proxy_id]
             auth = proxy_auth(proxy_id, proxy)
-            bridge = resources.enter_context(browser_bridge(proxy, auth))
+            bridge = resources.enter_context(browser_bridge(proxy, auth, allow_all_hosts=True))
             # 用户确认过「代理不通也要打开」时跳过预检，照样打开配置，网页自己会报错。
             if not allow_unverified:
                 verify_manual_route(bridge)
@@ -344,6 +344,7 @@ def terminate_profile_browsers(directory: Path, *, headless_only: bool = False) 
                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
             )
         return 0
+    killed = 0
     proc_root = Path("/proc")
     if proc_root.is_dir():
         import signal

@@ -314,6 +314,7 @@ class ProxyInput(StrictRequest):
     protocol: ProxyProtocol
     provider: str = Field(default="", max_length=120)
     expires_on: date | None = None
+    connection_probe: EnvironmentProbeInput | None = None
 
     @field_validator("expected_country")
     @classmethod

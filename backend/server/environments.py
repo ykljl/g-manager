@@ -1,6 +1,6 @@
 """管理独立设备环境，并把手机人工观察与自动核验分开保存。"""
 
-from datetime import timedelta  # Python 标准库：允许手机时钟有少量误差。
+from datetime import datetime, timedelta, timezone  # Python 标准库：允许手机时钟有少量误差，并统一同步代理探测时间。
 from uuid import uuid4  # Python 标准库：生成不复用旧浏览器会话的新平台标识。
 from fastapi import HTTPException  # FastAPI：报告绑定、归档和格式冲突。
 from sqlalchemy import select  # SQLAlchemy：查询环境、任务和观察记录。
@@ -39,6 +39,28 @@ def store_connection_probe(session: Session, environment: BrowserProfile, probe:
         environment_id=environment.id, configuration_at=environment.updated_at, checked_at=probe.checked_at,
         exit_ip=probe.exit_ip, exit_country=probe.exit_country, source="proxy_test" if proxy else "direct_test",
     ))
+    if proxy:
+        checked_at_utc = probe.checked_at.astimezone(timezone.utc)
+        checked_iso = checked_at_utc.isoformat().replace("+00:00", "Z")
+        previous = proxy.last_result or {}
+        previous_ts = None
+        if isinstance(previous.get("checked_at"), str):
+            try:
+                previous_ts = datetime.fromisoformat(previous["checked_at"].replace("Z", "+00:00"))
+            except ValueError:
+                previous_ts = None
+        if previous_ts is None or previous_ts <= checked_at_utc:
+            proxy.last_result = {
+                "checked_at": checked_iso,
+                "dns_ok": True,
+                "tcp_ok": True,
+                "http_ok": True,
+                "exit_ip": probe.exit_ip,
+                "exit_country": probe.exit_country,
+                "reason": None,
+                "expected_country": proxy.expected_country,
+                "source_url": "https://www.cloudflare.com/cdn-cgi/trace",
+            }
 
 
 def record_connection_probe(session: Session, environment: BrowserProfile, probe: EnvironmentConnectionProbeInput) -> None:

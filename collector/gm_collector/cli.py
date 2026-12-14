@@ -50,6 +50,35 @@ def check_manual_binding(cloud: CloudClient, settings, kind: str, profile_id: st
     return (environment.get("options") or {}) if environment else {}
 
 
+def make_settings_loader(settings_path: Path):
+    """返回基于文件变更检测的热重载函数，用于桌面和运行器常驻采集端。"""
+    last_signature = [None]
+    try:
+        stat_info = settings_path.stat()
+        last_signature[0] = (stat_info.st_mtime_ns, stat_info.st_size)
+    except OSError:
+        pass
+
+    def reload_settings(current):
+        try:
+            info = settings_path.stat()
+            signature = (info.st_mtime_ns, info.st_size)
+            if signature != last_signature[0]:
+                updated = load_settings(settings_path)
+                last_signature[0] = signature
+                logging.getLogger("g-manager.collector").info(
+                    "检测到采集配置更新，已热重载（%d 个环境，%d 条代理）。",
+                    len(updated.browser_profiles),
+                    len(updated.proxy_profiles),
+                )
+                return updated
+        except (OSError, ValueError, CollectorError):
+            logging.getLogger("g-manager.collector").warning("热重载采集配置失败，继续使用当前配置。")
+        return current
+
+    return reload_settings
+
+
 def main() -> int:
     """解析命令行，运行一种采集端操作。成功返回 0，配置错误返回 1。"""
     parser = argparse.ArgumentParser(description="Google 账号地区核验 Windows 采集端")
@@ -105,31 +134,7 @@ def main() -> int:
         stopped = Event()
         if args.managed:
             Thread(target=receive_stop, args=(stopped,), daemon=True).start()
-        settings_loader = None
-        if runner_mode:
-            last_signature = [None]
-            try:
-                stat_info = args.settings.stat()
-                last_signature[0] = (stat_info.st_mtime_ns, stat_info.st_size)
-            except OSError:
-                pass
-
-            def reload_settings(current):
-                try:
-                    info = args.settings.stat()
-                    signature = (info.st_mtime_ns, info.st_size)
-                    if signature != last_signature[0]:
-                        updated = load_settings(args.settings)
-                        last_signature[0] = signature
-                        logging.getLogger("g-manager.collector").info(
-                            "检测到云端运行器配置更新，已热重载（%d 个环境）。", len(updated.browser_profiles),
-                        )
-                        return updated
-                except (OSError, ValueError):
-                    logging.getLogger("g-manager.collector").warning("热重载云端运行器配置失败，继续使用当前配置。")
-                return current
-
-            settings_loader = reload_settings
+        settings_loader = None if args.once else make_settings_loader(args.settings)
         run_worker(
             cloud, settings, once=args.once, stopped=stopped,
             runner_mode=runner_mode, settings_loader=settings_loader,

@@ -15,7 +15,9 @@ from playwright.sync_api import sync_playwright  # 第三方 Playwright。使用
 
 from gm_collector.browser import local_cdp_url
 from gm_collector.google import read_search, read_terms, screenshot_fragment, verify_account
-from gm_collector.parsing import effective_date, email_status, location_value, source_line, terms_country
+from gm_collector.parsing import (
+    effective_date, email_status, location_value, same_location_place, source_line, terms_country,
+)
 from gm_collector.proxy import SocksProtocolError, check_proxy, parse_trace, probe_proxy
 from gm_collector.settings import CollectorError, ProxySettings, Settings, validate_endpoint
 from gm_collector.worker import perform
@@ -66,6 +68,18 @@ class ParsingTests(unittest.TestCase):
         self.assertEqual(email_status(["Google Account: Test (FIXTURE@example.invalid)"], DIGEST), "verified")
         self.assertEqual(email_status(["other@example.invalid"], DIGEST), "mismatch")
         self.assertEqual(email_status(["fixture@example.invalid", "other@example.invalid"], DIGEST), "unknown")
+
+    def test_same_location_place_matches_us_formats(self):
+        """卡片邮编地点与页脚州缩写/全称格式一致时判定为同一地点。"""
+        self.assertTrue(same_location_place("Jordan Valley, OR 97910", "97910, Jordan Valley, OR"))
+        self.assertTrue(same_location_place("Jordan Valley, OR 97910", "Jordan Valley, OR"))
+        self.assertTrue(same_location_place("Jordan Valley, OR 97910", "Jordan Valley, Oregon"))
+        self.assertTrue(same_location_place("Jordan Valley, OR 97910", "Jordan Valley, Oregon, USA"))
+        self.assertTrue(same_location_place("Jordan Valley, OR 97910", "97910, Oregon"))
+        self.assertFalse(same_location_place("Jordan Valley, OR 97910", "97910, Washington"))
+        self.assertFalse(same_location_place("大阪府大阪市", "東京都新宿区"))
+        self.assertFalse(same_location_place("Phoenix, AZ 85001", "Jordan Valley, OR 97910"))
+        self.assertFalse(same_location_place("Portland, OR", "Portland, ME"))
 
 
 class AdapterSecurityTests(unittest.TestCase):
@@ -400,6 +414,36 @@ class BrowserFixtureTests(unittest.TestCase):
         self.assertEqual(result["estimated_location"], "東京都新宿区")
         self.assertEqual(result["source_label_original"], "インターネット アドレスから")
         self.assertEqual(result["source_label_chinese"], "根据互联网 IP 地址")
+
+    def test_search_us_bar_matches_reordered_footer_zip_and_source(self):
+        """美区地图栏含后缀邮编而页脚邮编前置时，仍匹配页脚定位依据。"""
+        page = self.render("search.html")
+        page.set_content("""
+            <main>
+              <div><h2>Jordan Valley, OR 97910</h2><button type="button">Choose area</button></div>
+            </main>
+            <footer><div>United States</div><div id="fbar"><span>97910, Jordan Valley, OR</span><span> - From your IP address - </span><a>Update location</a></div></footer>
+        """)
+        with patch("gm_collector.google.screenshot_fragment", return_value=None):
+            result = read_search(page)
+        self.assertEqual(result["estimated_location"], "Jordan Valley, OR 97910")
+        self.assertEqual(result["source_label_original"], "From your IP address")
+        self.assertEqual(result["source_label_chinese"], "根据互联网 IP 地址")
+
+    def test_search_us_bar_matches_zip_state_only_footer_source(self):
+        """美区地图栏为城市+州+邮编而页脚仅显示邮编+州名时，仍匹配页脚定位依据。"""
+        page = self.render("search.html")
+        page.set_content("""
+            <main>
+              <div><h2>Jordan Valley, OR 97910</h2><button type="button">Choose area</button></div>
+            </main>
+            <footer><div id="fbar"><span>97910, Oregon - Based on your past activity - </span><a>Update location</a></div></footer>
+        """)
+        with patch("gm_collector.google.screenshot_fragment", return_value=None):
+            result = read_search(page)
+        self.assertEqual(result["estimated_location"], "Jordan Valley, OR 97910")
+        self.assertEqual(result["source_label_original"], "Based on your past activity")
+        self.assertEqual(result["source_label_chinese"], "根据过去的 Google 活动")
 
     def test_terms_country_date_screenshot_and_mail_mask(self):
         """条款的国家及日期可准确获取，包含邮箱的元素不能截取。"""

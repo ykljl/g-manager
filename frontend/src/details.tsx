@@ -5,13 +5,13 @@ import { GoogleLoginBadge } from './google-verification'
 import { BROWSERS, PRODUCTS, RUN_STATUS, accountEmail, country, time, tone } from './model'
 import type { Account, Run } from './model'
 
-export function RunSummary({ run }: { run: Run | null }) {
+export function RunSummary({ run, showLinks = true }: { run: Run | null; showLinks?: boolean }) {
   if (!run) return <Badge>尚未检测</Badge>
   const [label, color] = RUN_STATUS[run.status] ?? ['待核验', 'gray']
   return <div className="run-summary">
     <Badge tone={color}>{label}</Badge>
     {run.reason && <small>{run.reason}</small>}
-    {run.indicators?.map((item, index) => <div className="reason" key={index}><span className={'reason-text ' + tone(item.level)}><CircleAlert size={13} />{item.label}</span><Source url={item.source_url}>证据</Source></div>)}
+    {run.indicators?.map((item, index) => <div className="reason" key={index}><span className={'reason-text ' + tone(item.level)}><CircleAlert size={13} />{item.label}</span>{showLinks && <Source url={item.source_url}>证据</Source>}</div>)}
   </div>
 }
 

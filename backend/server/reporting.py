@@ -5,23 +5,40 @@ from sqlalchemy.orm import Session  # SQLAlchemy：让报告与读取操作共�
 
 from .catalog_store import account_products  # 项目模块：计算每个独立官方名单的状态。
 from .models import Account, BrowserProfile, CheckRun, EnvironmentPlatform, SearchResult, TermsResult  # 项目模块：账号及各项核验记录。
+from .regions import search_location_region  # 项目模块：按最新规则回补搜索地点国家/州省。
 
 ACTIVE_STATUSES = ("queued", "running")
 SOURCE_LABELS = {
     "based on your past activity": "根据过去的 Google 活动",
+    "from your past activity": "根据过去的 Google 活动",
     "from your internet address": "根据互联网 IP 地址",
     "from your ip address": "根据互联网 IP 地址",
     "based on your ip address": "根据互联网 IP 地址",
+    "based on your internet address": "根据互联网 IP 地址",
+    "from your general area": "根据大致区域",
+    "based on your general area": "根据大致区域",
     "根据您的 ip 地址": "根据互联网 IP 地址",
     "ip アドレスに基づく情報": "根据互联网 IP 地址",
     "ipアドレスに基づく情報": "根据互联网 IP 地址",
     "あなたの ip アドレス": "根据互联网 IP 地址",
     "あなたの ipアドレス": "根据互联网 IP 地址",
+    "インターネット アドレスから": "根据互联网 IP 地址",
+    "インターネットアドレスから": "根据互联网 IP 地址",
+    "ip アドレスから": "根据互联网 IP 地址",
+    "ipアドレスから": "根据互联网 IP 地址",
     "デバイスの位置情報": "根据设备位置",
     "過去のアクティビティに基づく情報": "根据过去的 Google 活动",
+    "過去のアクティビティから": "根据过去的 Google 活动",
+    "保存した場所（自宅）に基づく情報": "根据已保存的家庭地址",
+    "保存した場所（職場）に基づく情報": "根据已保存的工作地址",
+    "自宅に基づく情報": "根据已保存的家庭地址",
+    "職場に基づく情報": "根据已保存的工作地址",
     "from your device": "根据设备位置",
+    "based on your device": "根据设备位置",
     "based on your places (home)": "根据已保存的家庭地址",
     "based on your places (work)": "根据已保存的工作地址",
+    "from your places (home)": "根据已保存的家庭地址",
+    "from your places (work)": "根据已保存的工作地址",
     "根据您过去的活动": "根据过去的 Google 活动",
     "根据您的过去活动": "根据过去的 Google 活动",
     "根据您的互联网地址": "根据互联网 IP 地址",
@@ -155,10 +172,17 @@ def search_view(item: SearchResult | None) -> dict | None:
     """保留估算原文、直接来源和独立检测时间。"""
     if not item:
         return None
+    estimated_country = item.estimated_country
+    estimated_region = item.estimated_region
+    if estimated_country is None and item.estimated_location:
+        fallback_country, fallback_region = search_location_region(item.estimated_location)
+        if fallback_country is not None:
+            estimated_country = fallback_country
+            estimated_region = estimated_region or fallback_region
     return {
         "estimated_location": item.estimated_location,
-        "estimated_country": item.estimated_country,
-        "estimated_region": item.estimated_region,
+        "estimated_country": estimated_country,
+        "estimated_region": estimated_region,
         "source_label_original": item.source_label_original,
         "source_label_chinese": item.source_label_chinese,
         "evidence_url": item.evidence_url,
@@ -258,12 +282,15 @@ def build_indicators(
 
     if reason:
         add("orange", reason)
+    resolved_search_country = (
+        search.estimated_country or (search_location_region(search.estimated_location)[0] if search.estimated_location else None)
+    ) if search else None
     if search:
-        if search.estimated_country == "CN":
+        if resolved_search_country == "CN":
             add("red", "中国大陆估算位置", search.evidence_url)
         if not search.estimated_location:
             add("gray", "未读到 Google 我的位置", search.evidence_url)
-        elif not search.estimated_country:
+        elif not resolved_search_country:
             add("gray", "已保留搜索位置原文，无法判断对应国家/地区", search.evidence_url)
         if not search.source_label_original:
             add("gray", "Google 搜索定位依据未显示或未读取", search.evidence_url)
@@ -286,7 +313,7 @@ def build_indicators(
         if not terms.evidence_id:
             add("gray", "未保存 Google 服务条款截图", terms.terms_url)
 
-    search_country = search.estimated_country if search else None
+    search_country = resolved_search_country
     terms_country = terms.terms_country_code if terms and terms.signed_in_verified else None
     if search_country and terms_country and search_country != terms_country:
         add("yellow", "Google 搜索估算地区与服务条款地区不一致", terms.terms_url)

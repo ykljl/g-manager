@@ -329,8 +329,15 @@ class EnvironmentTests(TestCase):
         row = result.json()
         self.assertEqual(row["network"]["source"], "proxy_test")
         self.assertEqual(row["network"]["exit_country"], "JP")
-        for field in ("updated_at", "account", "status", "latest"):
+        for field in ("updated_at", "status", "latest"):
             self.assertEqual(row[field], before[field])
+        self.assertEqual(
+            {k: v for k, v in row["account"].items() if k != "proxy"},
+            {k: v for k, v in before["account"].items() if k != "proxy"},
+        )
+        self.assertEqual(row["account"]["proxy"]["last_result"]["exit_ip"], "8.8.4.4")
+        self.assertEqual(row["account"]["proxy"]["last_result"]["exit_country"], "JP")
+        self.assertEqual(row["account"]["proxy"]["status"], "available")
         self.assertEqual(self.env_detail(first["id"])["environment"]["network"], row["network"])
         self.assertIsNone(self.env_detail(other["id"])["environment"]["network"])
 

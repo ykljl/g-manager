@@ -14,7 +14,8 @@ from playwright.sync_api import Error as PlaywrightError, Locator, Page  # 第�
 
 from .parsing import (
     AREA_SELECTOR, DATE_LABEL, DETAIL_CONTROL, LOCATION, LOCATION_SOURCE, SOURCES,
-    effective_date, email_status, is_shareable, location_value, normalize, source_line, terms_country, utc_now,
+    effective_date, email_status, is_shareable, location_value, normalize, same_location_place, source_line,
+    terms_country, utc_now,
 )
 from .settings import CollectorError
 
@@ -25,7 +26,7 @@ TERMS_LABEL = re.compile(r"^(?:Country version|国家\s*[/／]\s*地区版本)\s
 LOCATION_LABEL = LOCATION
 SOURCE_LABEL = re.compile("|".join(map(re.escape, SOURCES)), re.IGNORECASE)
 FOOTER_AREA = "footer, [role=contentinfo], #fbar, #foot"
-FOOTER_SEPARATOR = re.compile(r"\s+[-–—·]\s+")
+FOOTER_SEPARATOR = re.compile(r"(?:\s+-\s+|\s*[–—·]\s*)")
 CHALLENGE_TITLE = re.compile(
     r"^(?:Verify your identity|(?:Please )?verify (?:that )?it['’]s you|"
     r"Our systems have detected unusual traffic|确认是您本人|验证您的身份|异常流量)",
@@ -380,7 +381,7 @@ def read_search(page: Page, *, evidence_url: str = SEARCH_URL) -> dict:
         place, heading, container = bar
         place_image = screenshot_fragment(heading)
         detail_place, detail_source, image = read_location_details(page, container)
-        if not detail_place or detail_place == place:
+        if not detail_place or same_location_place(place, detail_place):
             source, detail_image = detail_source, image
     else:
         for label in page.get_by_text(LOCATION_LABEL).all()[:12]:
@@ -401,7 +402,7 @@ def read_search(page: Page, *, evidence_url: str = SEARCH_URL) -> dict:
         same_place = (
             not place
             or not footer_place_name
-            or re.sub(r"\s+", "", place) == re.sub(r"\s+", "", footer_place_name)
+            or same_location_place(place, footer_place_name)
         )
         if not source and same_place:
             source, detail_image = footer_source, footer_source_image
@@ -410,7 +411,7 @@ def read_search(page: Page, *, evidence_url: str = SEARCH_URL) -> dict:
         detail_place, detail_source, image = read_location_details(page)
         if not place and detail_place:
             place, place_image = detail_place, image
-        if detail_source and (not detail_place or detail_place == place):
+        if detail_source and (not detail_place or same_location_place(place, detail_place)):
             source, detail_image = detail_source, image or detail_image
 
     return {

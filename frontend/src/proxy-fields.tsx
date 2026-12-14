@@ -209,7 +209,15 @@ export function ProxyForm({ proxy, bridge, serverMode = false, save, saved, clos
       const metadata = await proxyMetadata(bridge, draft, {
         name: get('proxy_name'), provider: get('proxy_provider'), expires_on: get('expires_on') || null,
       }, serverMode)
-      const entry = await save({ ...metadata, expected_country: proxy?.expected_country }, record)
+      const connection_probe = probe?.http_ok && probe.exit_ip && probe.exit_country && probe.checked_at
+        ? {
+            checked_at: probe.checked_at,
+            exit_ip: probe.exit_ip,
+            exit_country: probe.exit_country,
+            endpoint: { host: metadata.host, port: metadata.port, protocol: metadata.protocol },
+          }
+        : undefined
+      const entry = await save({ ...metadata, expected_country: proxy?.expected_country, connection_probe }, record)
       // 保存凭据失败时仍记得台账编号。再次点击保存更新同一条记录。
       setRecord(entry)
       await storeProxyDraft(bridge, entry.id, draft, serverMode)

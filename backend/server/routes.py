@@ -301,7 +301,7 @@ def list_proxies(request: Request):
     """读取有效的代理台账和上次探测结果。"""
     with request.app.state.database.read() as session:
         records = session.scalars(
-            select(ProxyProfile).where(ProxyProfile.deleted_at.is_(None)).order_by(ProxyProfile.name)
+            select(ProxyProfile).where(ProxyProfile.deleted_at.is_(None)).order_by(ProxyProfile.id)
         )
         return {"proxies": [proxy_view(row) for row in records]}
 
