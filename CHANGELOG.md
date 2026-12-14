@@ -7,8 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.5.14] - 2026-12-14
 
+### 新增
+- 新增 GitHub Releases 自动检查更新接口（`/api/system/update`，支持 GitHub API 与 Releases 重定向回退及 30 分钟内存缓存）。
+- 新增客户端新版提醒：当 GitHub 发布更高版本时，工作台顶部自动展示可关闭的更新横幅、左侧「关于软件」菜单显示「新版」徽标，并在「关于软件」弹窗内展示更新说明、手动「检查更新」按钮与一键前往下载链接。
+
 ### 修复
-- 修复所有绑定代理的 Chrome / Edge 环境在手动「打开浏览器」后无法访问非 Google 第三方网站（报错 `ERR_TUNNEL_CONNECTION_FAILED`）的问题：为手动浏览模式启用公网 HTTP/HTTPS 全放行隧道并支持任意合法端口与明文 HTTP 请求转发，同时继续拦截 `localhost`、`127.0.0.1`、`.local` 及内网私有 IP；后台自动检测仍严格保留仅限 Google 与出口证据域名的隔离白名单。
+- 修复所有绑定代理的 Chrome / Edge 环境在手动「打开浏览器」以及服务器端云浏览器（noVNC）中无法访问非 Google 第三方网站（报错 `ERR_TUNNEL_CONNECTION_FAILED`）的问题：为手动浏览模式启用公网 HTTP/HTTPS 全放行隧道并支持任意合法端口与明文 HTTP 请求转发，同时继续拦截 `localhost`、`127.0.0.1`、`.local` 及内网私有 IP；后台自动检测仍严格保留仅限 Google 与出口证据域名的隔离白名单。
 - 修复新增代理或修改代理绑定后本机采集端未自动重载 `collector.json`、导致误报「本机和台账的代理绑定不一致」的问题。
 - 修复在「代理管理」添加/编辑弹窗测试连接后列表仍显示「尚未检测」及「试连出口」为空的问题，使弹窗保存与环境测连结果实时同步到代理台账。
 - 修复美国邮编地区格式（如 `Jordan Valley, OR 97910`、`97910, Jordan Valley, OR`）无法识别国家/州名而长期卡在「待确认：位置」的问题，并在读取旧记录时自动按新规则回补，避免必须手动重新检测才能消除历史未知状态。

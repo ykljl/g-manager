@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { Bell, BookOpen, ChevronRight, CircleAlert, CircleCheck, CircleHelp, Download, ExternalLink, Globe, History, Info, Loader2, Workflow, ListChecks, LogOut, Network, Play, Plus, Radar, RefreshCw, Search, ShieldCheck, Trash2, Upload, Users } from 'lucide-react'
 import { native, useDesktop } from './desktop'
 import type { ProxyProbe } from './desktop'
-import { ApiError, json, request, systemMode } from './api'
+import { ApiError, json, request, systemMode, systemUpdate } from './api'
 import { Badge, Confirm, Empty, Modal, ProductBadge, Source } from './components'
 import { AccountTags } from './account-tags'
 import { GoogleLoginBadge, needsGoogleLogin } from './google-verification'
@@ -17,7 +17,7 @@ import { BoundAccountForm, EnvironmentForm, MobileEnvironmentPanel, ObservationF
 import { desktopRun, isMobile } from './environment-model'
 import type { BoundAccountInput, Environment, EnvironmentDetailsResponse, EnvironmentSaveInput, PendingAccount } from './environment-model'
 import { BROWSERS, PRODUCTS, RUN_STATUS, accountEmail, country, locationBasis, time, tone } from './model'
-import type { Account, AccountInput, AuditLog, BrowserKind, CatalogItem, Notice, Product, ProxyInput, ProxyRecord, Run, Snapshot, SystemInfo } from './model'
+import type { Account, AccountInput, AuditLog, BrowserKind, CatalogItem, Notice, Product, ProxyInput, ProxyRecord, Run, Snapshot, SystemInfo, SystemUpdateInfo } from './model'
 import { EMPTY_WARMUP, WarmupDetailPanel, WarmupPlanForm } from './warmup-panel'
 import './style.css'
 import './environment.css'
@@ -84,6 +84,9 @@ function App() {
   const [environments, setEnvironments] = useState<Environment[]>([])
   const [runtimes, setRuntimes] = useState<Record<number, 'running' | 'closed' | 'unknown'>>({})
   const [systemInfo, setSystemInfo] = useState<SystemInfo>({ mode: 'local' })
+  const [updateInfo, setUpdateInfo] = useState<SystemUpdateInfo | null>(null)
+  const [updateDismissed, setUpdateDismissed] = useState(false)
+  const [checkingUpdate, setCheckingUpdate] = useState(false)
   const deployMode = systemInfo.mode === 'server' ? 'server' : 'local'
   const [accounts, setAccounts] = useState<Account[]>([])
   const [proxies, setProxies] = useState<ProxyRecord[]>([])
@@ -115,6 +118,15 @@ function App() {
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
   const close = () => setDialog(undefined)
+  const checkUpdate = useCallback(async (force = false) => {
+    setCheckingUpdate(true)
+    try {
+      const data = await systemUpdate(force)
+      setUpdateInfo(data)
+      if (data.has_update) setUpdateDismissed(false)
+    } catch { /* 网络离线时不打断正常工作台。 */ }
+    finally { setCheckingUpdate(false) }
+  }, [])
   const watchingBinding = dialog?.type === 'google-sign-in' && dialog.provisional
   const watchingLogin = Object.keys(loginWatch).length > 0
   const weeklyEnabled = environments.some(item => item.account?.weekly_enabled)
@@ -195,6 +207,11 @@ function App() {
       window.clearInterval(interval)
     }
   }, [signedIn, page, refresh, handleError, watchingBinding, watchingLogin])
+
+  useEffect(() => {
+    if (!signedIn) return
+    void checkUpdate(false)
+  }, [signedIn, checkUpdate])
 
   useEffect(() => {
     let active = true
@@ -725,8 +742,9 @@ function App() {
       <div className="sidebar-footer">
         <button className="nav" type="button" onClick={() => {
           void systemMode().then(setSystemInfo).catch(() => {})
+          void checkUpdate(false)
           setDialog({ type: 'about' })
-        }}><Info size={17} />关于软件</button>
+        }}><Info size={17} />关于软件{updateInfo?.has_update && <span className="nav-count">新版</span>}</button>
         {systemInfo.auth_required !== false && <button className="nav" type="button" onClick={() => { void operate(async () => {
           await json('/api/auth/logout', 'POST')
           logout()
@@ -763,6 +781,15 @@ function App() {
             setCatalog(result.catalog); return '已完成官方来源核对。'
           })}><RefreshCw size={16} />{pending ? '正在更新…' : '刷新官方名单'}</button>}
         </div>
+        {updateInfo?.has_update && !updateDismissed && <div role="status" className="banner update-banner">
+          <Download size={17} />
+          <span>发现新版本 <strong>v{updateInfo.latest_version}</strong>（当前 v{updateInfo.current_version}），建议前往 GitHub 下载更新。</span>
+          <div className="update-banner-actions">
+            <button type="button" className="text-button" onClick={() => setDialog({ type: 'about' })}>查看说明</button>
+            <a className="text-button" href={updateInfo.release_url} target="_blank" rel="noopener noreferrer">前往下载</a>
+            <button type="button" className="text-button muted-text" onClick={() => setUpdateDismissed(true)}>稍后提醒</button>
+          </div>
+        </div>}
         {error && <div role="alert" className="banner error-message"><CircleAlert size={17} />{error}</div>}
         {message && <div role="status" className="banner success-message"><CircleCheck size={17} />{message}</div>}
 
@@ -1014,9 +1041,25 @@ function App() {
             </>}
             {systemInfo.platform && <><dt>后端平台</dt><dd>{systemInfo.platform}</dd></>}
             {systemInfo.python_version && <><dt>Python 版本</dt><dd>{systemInfo.python_version}</dd></>}
+            <dt>版本检查</dt><dd>{updateInfo?.has_update
+              ? <Badge tone="green">发现新版 v{updateInfo.latest_version}</Badge>
+              : updateInfo?.latest_version
+                ? <Badge tone="gray">已是最新（v{updateInfo.latest_version}）</Badge>
+                : updateInfo?.error
+                  ? <Badge tone="orange">{updateInfo.error}</Badge>
+                  : '检查中…'}</dd>
           </dl>
+          {updateInfo?.has_update && updateInfo.notes && <pre className="update-notes">{updateInfo.notes}</pre>}
         </article>
-        <div className="form-actions"><button className="secondary" type="button" onClick={close}>关闭</button></div>
+        <div className="form-actions">
+          <button className="secondary" type="button" disabled={checkingUpdate} onClick={() => void checkUpdate(true)}>
+            <RefreshCw size={15} />{checkingUpdate ? '正在检查…' : '检查更新'}
+          </button>
+          <a className={updateInfo?.has_update ? 'primary link-button' : 'secondary link-button'} href={updateInfo?.release_url || 'https://github.com/ykljl/g-manager/releases/latest'} target="_blank" rel="noopener noreferrer">
+            <ExternalLink size={15} />{updateInfo?.has_update ? '前往下载新版' : 'GitHub 发布页'}
+          </a>
+          <button className="secondary" type="button" onClick={close}>关闭</button>
+        </div>
       </div>
     </Modal>}
     {desktop && dialog?.type === 'mihomo' && <Modal title="导入代理节点" close={close}><MihomoForm bridge={desktop} save={saveProxy} saved={async () => {

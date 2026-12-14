@@ -270,7 +270,7 @@ class RemoteBrowserManager:
                 auth = _load_proxy_auth(proxy)
                 if proxy_cfg is not None:
                     proxy_cfg = ProxySettings(proxy.host, proxy.port, proxy.protocol, auth is not None)
-                    bridge_cm = browser_bridge(proxy_cfg, auth)
+                    bridge_cm = browser_bridge(proxy_cfg, auth, allow_all_hosts=True)
                     bridge = bridge_cm.__enter__()
                     proxy_args = bridge.proxy_args()
                 else:

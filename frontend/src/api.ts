@@ -1,4 +1,4 @@
-import type { SystemInfo, WarmupSessionItem } from './model'
+import type { SystemInfo, SystemUpdateInfo, WarmupSessionItem } from './model'
 
 // 管理端使用同源 HttpOnly Cookie。自定义请求头用于防护跨站写操作。
 export class ApiError extends Error {
@@ -31,6 +31,7 @@ export async function json<T>(path: string, method = 'GET', body?: unknown): Pro
 }
 
 export const systemMode = () => json<SystemInfo>('/api/system/mode')
+export const systemUpdate = (force = false) => json<SystemUpdateInfo>('/api/system/update' + (force ? '?force=1' : ''))
 export const warmupSessions = (accountId: number) =>
   json<{ sessions: WarmupSessionItem[] }>('/api/accounts/' + accountId + '/warmup/sessions')
 

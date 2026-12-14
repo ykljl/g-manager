@@ -30,7 +30,7 @@ from .schemas import (
     AccountImport, AccountInput, AccountPatch, ClaimRequest, CompleteRequest, CreateChecks, LeaseRequest, ProxyInput,
     WarmupComplete, WarmupHeartbeatRequest, WarmupInput,
 )
-from .version import APP_NAME, APP_VERSION
+from .version import APP_NAME, APP_VERSION, check_latest_release
 from .warmup import (
     cancel_active_sessions, claim_session, finish_session, heartbeat as warmup_heartbeat, list_sessions, run_now,
     set_warmup,
@@ -67,6 +67,12 @@ def system_mode(request: Request):
         "python_version": platform.python_version(),
         "runner": read_runner_heartbeat() if mode == "server" else None,
     }
+
+
+@api.get("/system/update")
+def system_update(force: bool = Query(False)):
+    """检查 GitHub Releases 最新正式版本，供旧版客户端提示用户更新。"""
+    return check_latest_release(force=force)
 
 
 @api.get("/accounts")

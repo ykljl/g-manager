@@ -151,6 +151,17 @@ export interface SearchResult {
   evidence_url: string
   screenshot_path: string | null
 }
+export interface SystemUpdateInfo {
+  current_version: string
+  latest_version: string | null
+  has_update: boolean
+  release_url: string
+  release_name?: string | null
+  notes?: string | null
+  published_at?: string | null
+  checked_at?: string
+  error?: string | null
+}
 // 服务端只翻译已识别的定位依据。遇到新文案，优先展示 Google 提供的原文。
 export function locationBasis(original?: string | null, chinese?: string | null) {
   return chinese && chinese !== '未知定位依据' && chinese !== '未知' ? chinese : original

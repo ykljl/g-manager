@@ -1,12 +1,15 @@
 """离线验证官方名单结构、地区归一化及产品判定；样本使用模拟页面。"""
 
+import json  # 标准库 json 构造模拟 GitHub Releases 接口响应体。
 import unittest  # 标准库 unittest 运行各项离线断言，无需浏览器或网络。
 from datetime import UTC, datetime  # 标准库 datetime 注入固定测试时间来验证版本稳定性。
 from html import escape  # 标准库 html 安全写入模拟地区名称中的字符。
 from unittest.mock import patch  # 标准库 unittest.mock 用网络失败替代真实请求。
+from urllib.error import URLError  # 标准库 urllib.error 构造离线连接异常。
 
 import pycountry  # 第三方 pycountry 为模拟完整 HTML 提供 ISO 地区名填充数据。
 
+from server import version as app_version  # 项目版本模块：测试版本比较与 GitHub 更新检查。
 from server.catalog import CatalogError, evaluate_support, fetch_catalog, parse_catalog  # 项目官方名单模块是测试对象。
 from server.regions import country_code, country_name_zh, search_location_region  # 项目地区模块统一中英文地区名称。
 
@@ -185,3 +188,63 @@ class CatalogTests(unittest.TestCase):
         self.assertTrue(snapshot["version_hash"])
         self.assertEqual(snapshot["entries"], {})
         self.assertEqual(evaluate_support("terms_faq", "JP", "personal", snapshot)["status"], "unknown")
+
+
+class VersionUpdateTests(unittest.TestCase):
+    """离线验证语义化版本号解析、GitHub API/跳转回退与错误降级。"""
+
+    def setUp(self):
+        app_version._update_cache = None
+
+    def test_parse_semver(self):
+        self.assertEqual(app_version.parse_semver("v0.5.15"), (0, 5, 15))
+        self.assertEqual(app_version.parse_semver("1.2.3"), (1, 2, 3))
+        self.assertIsNone(app_version.parse_semver("v1.2.3-beta"))
+        self.assertIsNone(app_version.parse_semver("invalid"))
+
+    def test_check_latest_release_api_newer_and_same(self):
+        newer_body = json.dumps({
+            "tag_name": "v9.9.9",
+            "name": "G Manager v9.9.9",
+            "html_url": "https://github.com/ykljl/g-manager/releases/tag/v9.9.9",
+            "body": "修复列表",
+            "published_at": "2026-12-14T07:00:00Z",
+            "draft": False,
+            "prerelease": False,
+        }).encode("utf-8")
+        with patch("server.version._http_get", return_value=(200, {}, newer_body)):
+            result = app_version.check_latest_release(force=True)
+        self.assertTrue(result["has_update"])
+        self.assertEqual(result["latest_version"], "9.9.9")
+        self.assertEqual(result["notes"], "修复列表")
+        self.assertIsNone(result["error"])
+
+        same_body = json.dumps({
+            "tag_name": f"v{app_version.APP_VERSION}",
+            "html_url": "https://github.com/ykljl/g-manager/releases/latest",
+            "draft": False,
+            "prerelease": False,
+        }).encode("utf-8")
+        with patch("server.version._http_get", return_value=(200, {}, same_body)):
+            same = app_version.check_latest_release(force=True)
+        self.assertFalse(same["has_update"])
+        self.assertEqual(same["latest_version"], app_version.APP_VERSION)
+
+    def test_check_latest_release_rate_limit_fallback_and_network_error(self):
+        with patch(
+            "server.version._http_get",
+            side_effect=[
+                (403, {}, b""),
+                (302, {"location": "https://github.com/ykljl/g-manager/releases/tag/v9.9.8"}, b""),
+            ],
+        ):
+            fallback = app_version.check_latest_release(force=True)
+        self.assertTrue(fallback["has_update"])
+        self.assertEqual(fallback["latest_version"], "9.9.8")
+        self.assertEqual(fallback["release_url"], "https://github.com/ykljl/g-manager/releases/tag/v9.9.8")
+
+        with patch("server.version._http_get", side_effect=URLError("offline")):
+            failed = app_version.check_latest_release(force=True)
+        self.assertFalse(failed["has_update"])
+        self.assertIsNone(failed["latest_version"])
+        self.assertTrue(failed["error"])
